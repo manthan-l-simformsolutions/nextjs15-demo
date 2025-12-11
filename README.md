@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next.js 15 demo playground
 
-## Getting Started
+This repo showcases the major updates in **Next.js 15** running on **React 19**. The homepage (`app/page.tsx`) demonstrates the concepts listed below with working code samples you can inspect and extend.
 
-First, run the development server:
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # Turbopack-powered dev server
+npm run build        # Production build with the Rust compiler
+npm run start        # Serve the production build
+npm run lint         # ESLint + Next rules
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000` and explore the cards on the homepage.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## What is implemented
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 1) Server Actions improvements
+- File: `app/actions.ts` with the `addFeedback` server action.
+- Client hook: `useActionState` + `useOptimistic` in `app/components/FeedbackForm.tsx` (React 19).
+- Behavior: form posts directly to the server, validates input, writes to HTTP-only cookies (`lib/feedback.ts`), and triggers `revalidatePath("/")` with no client fetch.
 
-## Learn More
+### 2) Next.js compiler enhancements
+- Config: `next.config.ts` enables console stripping in production via the Rust compiler and prefers AVIF/WebP image outputs.
+- Partial Prerendering is toggled on in `next.config.ts` to let the compiler split static shells from streaming regions.
 
-To learn more about Next.js, take a look at the following resources:
+### 3) App Router optimizations
+- `app/page.tsx` is an async server component using Suspense boundaries (`EdgeMetrics`, `DataFetchingPanel`, `PprStream`) so slow data streams without blocking navigation.
+- Route-level caching is set with `export const revalidate = 120` + `dynamic = "force-static"` to keep the shell hot while data refreshes.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 4) React 19 integration
+- React 19.2 ships by default (`package.json`).
+- Client island uses new hooks: `useActionState` and `useOptimistic` for instant feedback during server action submissions.
+- Async server components stream content through Suspense.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 5) Image Component updates
+- `app/page.tsx` uses the modern Image component with `placeholder="blur"`, smart `sizes`, and AVIF/WebP output preferences set in `next.config.ts`.
+- Demonstrates eager loading for above-the-fold media and optimized fallbacks.
 
-## Deploy on Vercel
+### 6) Partial Prerendering enhancements
+- `next.config.ts` enables `cacheComponents` (the current flag for PPR).
+- `app/page.tsx` uses Suspense with async server components (`PprStream`, `EdgeMetrics`) so the static shell is delivered instantly and data streams as it resolves.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 7) Turbopack improvements
+- `npm run dev` uses `next dev --turbo` to exercise the latest Turbopack hot-module updates.
+- Production still uses the stable `next build` pipeline.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 8) Updated data fetching patterns
+- `lib/demo-data.ts` centralizes async data helpers to keep fetch logic close to the server.
+- `DataFetchingPanel` illustrates background revalidation and server-first fetching with timestamps to make cache behavior visible.
+
+### 9) Enhanced middleware capabilities
+- `middleware.ts` adds lightweight tracing headers (`x-demo-middleware`, `x-url`) to every request, showing how to run logic at the edge before rendering.
+
+## File guide
+- `app/page.tsx` — Landing page that stitches together all demos.
+- `app/components/FeedbackForm.tsx` — Client is land using React 19 action hooks.
+- `app/actions.ts` — Server Actions with validation + path revalidation.
+- `lib/feedback.ts` — Cookie-backed storage helpers for the action demo.
+- `lib/demo-data.ts` — Async helpers that simulate edge-friendly fetching.
+- `middleware.ts` — Edge middleware example with custom headers.
+- `next.config.ts` — PPR opt-in, compiler tweaks, and image defaults.
+
+## Trying things out
+- Submit feedback in the Server Actions card to see optimistic UI and server validation.
+- Throttle the network in DevTools to watch Partial Prerendering stream the slow cards while the page shell stays responsive.
+- Inspect response headers to see middleware output.
+- Run `npm run dev` to feel Turbopack’s faster reload loop.
